@@ -1,0 +1,22 @@
+services:
+  db:
+    container_name: postgres-Ecommerce-system
+    image: postgres:17.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: drhelloworld
+      POSTGRES_PASSWORD: pwd123
+      PGDATA: /data/postgres
+    volumes:
+      - db:/data/postgres
+    ports:
+      - "5329:5432"
+    networks:
+      - db
+
+networks:
+  db:
+    driver: bridge
+
+volumes:
+  db:
