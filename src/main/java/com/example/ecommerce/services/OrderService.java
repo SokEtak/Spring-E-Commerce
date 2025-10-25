@@ -9,9 +9,13 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
@@ -33,10 +37,8 @@ public class OrderService {
         if (!Set.of("asc", "desc").contains(direction.toLowerCase())) {
             direction = "asc";
         }
-
         Sort sort = Sort.by(direction.equalsIgnoreCase("desc")
                 ? Sort.Direction.DESC : Sort.Direction.ASC, sortBy);
-
         var orders = orderRepository.findAll(sort)
                 .stream()
                 .map(orderMapper::toDto)
@@ -44,16 +46,57 @@ public class OrderService {
         return ResponseEntity.ok(orders);
     }
 
-    public ResponseEntity<OrderDto> addOrder(OrderDto orderDto) {
+    public ResponseEntity<?> addOrder(OrderDto orderDto) {
         // Validate customerId
         if (!customerRepository.existsById(orderDto.getCustomerId())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new OrderDto("Customer ID " + orderDto.getCustomerId() + " does not exist"));
+                    .body("Error: Customer ID " + orderDto.getCustomerId() + " does not exist");
         }
 
         Order order = orderMapper.toEntity(orderDto);
         Order savedOrder = orderRepository.save(order);
         return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toDto(savedOrder));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addOrdersBatch(List<OrderDto> orderDtos) {
+        List<OrderDto> createdDtos = new ArrayList<>();
+        List<Map<String, Object>> conflictingItems = new ArrayList<>();
+        List<Order> ordersToSave = new ArrayList<>();
+        Set<Integer> customerIds = orderDtos.stream()
+                .map(OrderDto::getCustomerId)
+                .collect(Collectors.toSet());
+        Set<Integer> existingCustomerIds = customerRepository.findAllById(customerIds).stream()
+                .map(c -> c.getId())
+                .collect(Collectors.toSet());
+        for (OrderDto dto : orderDtos) {
+            if (!existingCustomerIds.contains(dto.getCustomerId())) {
+                String reason = "Customer ID " + dto.getCustomerId() + " does not exist";
+                conflictingItems.add(Map.of("dto", dto, "reason", reason));
+                continue;
+            }
+            Order order = orderMapper.toEntity(dto);
+            ordersToSave.add(order);
+        }
+        if (!ordersToSave.isEmpty()) {
+            var savedOrders = orderRepository.saveAll(ordersToSave);
+            createdDtos = savedOrders.stream()
+                    .map(orderMapper::toDto)
+                    .toList();
+        }
+        Map<String, Object> responseBody = Map.of(
+                "created", createdDtos,
+                "conflicted", conflictingItems
+        );
+        if (!createdDtos.isEmpty() && conflictingItems.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.CREATED).body(responseBody);
+        } else if (createdDtos.isEmpty() && !conflictingItems.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(responseBody);
+        } else if (!createdDtos.isEmpty() && !conflictingItems.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(responseBody);
+        } else {
+            return ResponseEntity.ok(responseBody);
+        }
     }
 
     public ResponseEntity<OrderDto> getOrder(int id) {
@@ -62,13 +105,14 @@ public class OrderService {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    public ResponseEntity<OrderDto> updateOrder(int id, OrderDto orderDto) {
+    // --- MODIFIED: Return type and error body ---
+    public ResponseEntity<?> updateOrder(int id, OrderDto orderDto) {
         return orderRepository.findById(id)
                 .map(existingOrder -> {
                     // Validate customerId
                     if (!customerRepository.existsById(orderDto.getCustomerId())) {
                         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                                .body(new OrderDto("Customer ID " + orderDto.getCustomerId() + " does not exist"));
+                                .body("Error: Customer ID " + orderDto.getCustomerId() + " does not exist");
                     }
 
                     Order order = orderMapper.toEntity(orderDto);
@@ -79,11 +123,34 @@ public class OrderService {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    public ResponseEntity<Void> deleteOrderById(int id) {
+    public ResponseEntity<?> deleteOrderById(int id) {
         if (!orderRepository.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
         orderRepository.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    public ResponseEntity<List<OrderDto>> getDeletedOrders() {
+        var deletedOrders = orderRepository.findAllDeleted()
+                .stream()
+                .map(orderMapper::toDto)
+                .toList();
+        return ResponseEntity.ok(deletedOrders);
+    }
+
+    public ResponseEntity<?> restoreOrder(int id) {
+        return orderRepository.findTrulyById(id)
+                .map(order -> {
+                    if (!order.isDeleted()) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body("Error: Order with id " + id + " is not deleted.");
+                    }
+
+                    order.setDeleted(false);
+                    Order savedOrder = orderRepository.save(order);
+                    return ResponseEntity.ok(orderMapper.toDto(savedOrder));
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

@@ -4,9 +4,13 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLDelete; // Import
+import org.hibernate.annotations.Where; // Import
 
 @Entity
 @Table(name = "payment")
+@SQLDelete(sql = "UPDATE payment SET is_deleted = true WHERE id = ?") // Intercepts delete
+@Where(clause = "is_deleted = false") // Filters all finds
 public class Payment {
 
     @Id
@@ -14,12 +18,12 @@ public class Payment {
     private Integer id;
 
     @NotNull(message = "order must not be null")
-    @ManyToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", referencedColumnName = "id", nullable = false)
     private Order order;
 
     @NotNull(message = "paymentMethod must not be null")
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY) // Use LAZY
     @JoinColumn(name = "payment_method_id", referencedColumnName = "id", nullable = false)
     private PaymentMethod paymentMethod;
 
@@ -34,6 +38,9 @@ public class Payment {
     @Size(max = 50, message = "status must be less than 50 characters")
     @Pattern(regexp = "^(PENDING|COMPLETED|FAILED)$", message = "status must be one of: PENDING, COMPLETED, FAILED")
     private String status;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean isDeleted = false;
 
     public Payment() {
     }
@@ -60,4 +67,6 @@ public class Payment {
     public void setPaymentDate(LocalDateTime paymentDate) { this.paymentDate = paymentDate; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public boolean isDeleted() { return isDeleted; }
+    public void setDeleted(boolean deleted) { isDeleted = deleted; }
 }

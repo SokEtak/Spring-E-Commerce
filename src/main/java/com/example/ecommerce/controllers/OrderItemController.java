@@ -26,8 +26,13 @@ public class OrderItemController {
     }
 
     @PostMapping
-    public ResponseEntity<OrderItemDto> addOrderItem(@Valid @RequestBody OrderItemDto orderItemDto) {
+    public ResponseEntity<?> addOrderItem(@Valid @RequestBody OrderItemDto orderItemDto) {
         return orderItemService.addOrderItem(orderItemDto);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<?> addOrderItemsBatch(@Valid @RequestBody List<OrderItemDto> orderItemDtos) {
+        return orderItemService.addOrderItemsBatch(orderItemDtos);
     }
 
     @GetMapping("/{id}")
@@ -36,12 +41,22 @@ public class OrderItemController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<OrderItemDto> updateOrderItem(@PathVariable int id, @Valid @RequestBody OrderItemDto orderItemDto) {
+    public ResponseEntity<?> updateOrderItem(@PathVariable int id, @Valid @RequestBody OrderItemDto orderItemDto) {
         return orderItemService.updateOrderItem(id, orderItemDto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteOrderItemById(@PathVariable int id) {
+    public ResponseEntity<?> deleteOrderItemById(@PathVariable int id) {
         return orderItemService.deleteOrderItemById(id);
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<?> restoreOrderItem(@PathVariable int id) {
+        return orderItemService.restoreOrderItem(id);
+    }
+
+    @GetMapping("/deleted")
+    public ResponseEntity<List<OrderItemDto>> getDeletedOrderItems() {
+        return orderItemService.getDeletedOrderItems();
     }
 }

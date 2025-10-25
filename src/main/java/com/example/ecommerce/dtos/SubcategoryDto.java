@@ -1,6 +1,8 @@
 package com.example.ecommerce.dtos;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class SubcategoryDto {
@@ -10,17 +12,18 @@ public class SubcategoryDto {
     @Size(max = 100, message = "subcategory name must be less than 100 characters")
     private String name;
 
-    @NotBlank(message = "category name must not be blank")
-    @Size(max = 100, message = "category name must be less than 100 characters")
-    private String categoryName;
+    @NotNull(message = "categoryId is required")
+    @Min(value = 1, message = "categoryId must be a positive number")
+    private Integer categoryId;
 
     public SubcategoryDto() {
     }
 
-    public SubcategoryDto(int id, String name, String categoryName) {
+    // This constructor will be used by the mapper for responses
+    public SubcategoryDto(int id, String name, Integer categoryId) {
         this.id = id;
         this.name = name;
-        this.categoryName = categoryName;
+        this.categoryId = categoryId;
     }
 
     public int getId() {
@@ -39,11 +42,11 @@ public class SubcategoryDto {
         this.name = name;
     }
 
-    public String getCategoryName() {
-        return categoryName;
+    public Integer getCategoryId() {
+        return categoryId;
     }
 
-    public void setCategoryName(String categoryName) {
-        this.categoryName = categoryName;
+    public void setCategoryId(Integer categoryId) {
+        this.categoryId = categoryId;
     }
 }

@@ -1,12 +1,16 @@
 package com.example.ecommerce.dtos;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-
 import java.math.BigDecimal;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class OrderItemDto {
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private int id;
 
     @NotNull(message = "orderId must not be null")
@@ -25,7 +29,8 @@ public class OrderItemDto {
     @DecimalMin(value = "0.0", message = "unitPrice must be non-negative")
     private BigDecimal unitPrice;
 
-    private String error;
+    // The 'error' field is no longer needed
+    // private String error;
 
     public OrderItemDto() {
     }
@@ -36,9 +41,11 @@ public class OrderItemDto {
         this.productId = productId;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
-        this.error = null;
+        // this.error = null;
     }
 
+    // The 'error' constructor is no longer needed
+    /*
     public OrderItemDto(String error) {
         this.id = 0;
         this.orderId = null;
@@ -47,52 +54,17 @@ public class OrderItemDto {
         this.unitPrice = null;
         this.error = error;
     }
+    */
 
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public Integer getOrderId() {
-        return orderId;
-    }
-
-    public void setOrderId(Integer orderId) {
-        this.orderId = orderId;
-    }
-
-    public Integer getProductId() {
-        return productId;
-    }
-
-    public void setProductId(Integer productId) {
-        this.productId = productId;
-    }
-
-    public Integer getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
-    }
-
-    public BigDecimal getUnitPrice() {
-        return unitPrice;
-    }
-
-    public void setUnitPrice(BigDecimal unitPrice) {
-        this.unitPrice = unitPrice;
-    }
-
-    public String getError() {
-        return error;
-    }
-
-    public void setError(String error) {
-        this.error = error;
-    }
+    // --- Getters and Setters ---
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+    public Integer getOrderId() { return orderId; }
+    public void setOrderId(Integer orderId) { this.orderId = orderId; }
+    public Integer getProductId() { return productId; }
+    public void setProductId(Integer productId) { this.productId = productId; }
+    public Integer getQuantity() { return quantity; }
+    public void setQuantity(Integer quantity) { this.quantity = quantity; }
+    public BigDecimal getUnitPrice() { return unitPrice; }
+    public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
 }

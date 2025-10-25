@@ -1,11 +1,16 @@
 package com.example.ecommerce.dtos;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class PaymentDto {
-    private Integer id; // Ensure this is Integer, not int
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Integer id;
 
     @NotNull(message = "orderId must not be null")
     @Min(value = 1, message = "orderId must be a positive integer")
@@ -27,7 +32,6 @@ public class PaymentDto {
     @Pattern(regexp = "^(PENDING|COMPLETED|FAILED)$", message = "status must be one of: PENDING, COMPLETED, FAILED")
     private String status;
 
-    private String error;
 
     public PaymentDto() {
     }
@@ -40,17 +44,6 @@ public class PaymentDto {
         this.amount = amount;
         this.paymentDate = paymentDate;
         this.status = status;
-        this.error = null;
-    }
-
-    public PaymentDto(String error) {
-        this.id = null;
-        this.orderId = null;
-        this.paymentMethodId = null;
-        this.amount = null;
-        this.paymentDate = null;
-        this.status = null;
-        this.error = error;
     }
 
     public Integer getId() { return id; }
@@ -65,6 +58,4 @@ public class PaymentDto {
     public void setPaymentDate(LocalDateTime paymentDate) { this.paymentDate = paymentDate; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
-    public String getError() { return error; }
-    public void setError(String error) { this.error = error; }
 }

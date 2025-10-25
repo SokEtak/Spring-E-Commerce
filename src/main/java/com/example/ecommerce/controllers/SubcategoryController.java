@@ -26,8 +26,14 @@ public class SubcategoryController {
     }
 
     @PostMapping
-    public ResponseEntity<SubcategoryDto> addSubcategory(@Valid @RequestBody SubcategoryDto subcategoryDto) {
+    public ResponseEntity<?> addSubcategory(@Valid @RequestBody SubcategoryDto subcategoryDto) {
         return subcategoryService.addSubcategory(subcategoryDto);
+    }
+
+    // Cloned from CategoryController
+    @PostMapping("/batch")
+    public ResponseEntity<?> addSubcategoriesBatch(@Valid @RequestBody List<SubcategoryDto> subcategoryDtos) {
+        return subcategoryService.addSubcategoriesBatch(subcategoryDtos);
     }
 
     @GetMapping("/{id}")
@@ -36,7 +42,7 @@ public class SubcategoryController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<SubcategoryDto> updateSubcategory(@PathVariable int id, @Valid @RequestBody SubcategoryDto subcategoryDto) {
+    public ResponseEntity<?> updateSubcategory(@PathVariable int id, @Valid @RequestBody SubcategoryDto subcategoryDto) {
         return subcategoryService.updateSubcategory(id, subcategoryDto);
     }
 

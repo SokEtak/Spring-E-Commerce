@@ -17,7 +17,7 @@ public class ProductMapper {
                 product.getDescription(),
                 product.getPrice(),
                 product.getStockQuantity(),
-                product.getCategory(),
+                product.getCategory() != null ? product.getCategory().getId() : null,
                 product.getActive(),
                 product.getCreatedAt()
         );
@@ -33,7 +33,6 @@ public class ProductMapper {
         product.setDescription(productDto.getDescription());
         product.setPrice(productDto.getPrice());
         product.setStockQuantity(productDto.getStockQuantity());
-        product.setCategory(productDto.getCategory());
         product.setActive(productDto.getIsActive());
         product.setCreatedAt(productDto.getCreatedAt());
         return product;

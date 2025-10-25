@@ -28,12 +28,6 @@ public class PaymentMapper {
             return null;
         }
         Payment payment = new Payment();
-        // Safely handle id comparison
-        if (paymentDto.getId() == null || (paymentDto.getId() != null && paymentDto.getId() == 0)) {
-            payment.setId(null); // Reset to null for new entities
-        } else {
-            payment.setId(paymentDto.getId());
-        }
         payment.setOrder(order);
         payment.setPaymentMethod(paymentMethod);
         payment.setAmount(paymentDto.getAmount());

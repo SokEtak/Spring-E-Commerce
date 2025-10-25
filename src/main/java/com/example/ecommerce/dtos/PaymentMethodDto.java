@@ -1,8 +1,13 @@
 package com.example.ecommerce.dtos;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class PaymentMethodDto {
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Integer id;
 
     @NotBlank(message = "methodType must not be blank")
@@ -15,7 +20,6 @@ public class PaymentMethodDto {
     @Size(max = 255, message = "details must be less than 255 characters")
     private String details;
 
-    private String error;
 
     public PaymentMethodDto() {
     }
@@ -25,15 +29,6 @@ public class PaymentMethodDto {
         this.methodType = methodType;
         this.provider = provider;
         this.details = details;
-        this.error = null;
-    }
-
-    public PaymentMethodDto(String error) {
-        this.id = null;
-        this.methodType = null;
-        this.provider = null;
-        this.details = null;
-        this.error = error;
     }
 
     public Integer getId() { return id; }
@@ -44,6 +39,4 @@ public class PaymentMethodDto {
     public void setProvider(String provider) { this.provider = provider; }
     public String getDetails() { return details; }
     public void setDetails(String details) { this.details = details; }
-    public String getError() { return error; }
-    public void setError(String error) { this.error = error; }
 }

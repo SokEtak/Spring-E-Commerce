@@ -26,8 +26,13 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<OrderDto> addOrder(@Valid @RequestBody OrderDto orderDto) {
+    public ResponseEntity<?> addOrder(@Valid @RequestBody OrderDto orderDto) {
         return orderService.addOrder(orderDto);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<?> addOrdersBatch(@Valid @RequestBody List<OrderDto> orderDtos) {
+        return orderService.addOrdersBatch(orderDtos);
     }
 
     @GetMapping("/{id}")
@@ -36,12 +41,22 @@ public class OrderController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<OrderDto> updateOrder(@PathVariable int id, @Valid @RequestBody OrderDto orderDto) {
+    public ResponseEntity<?> updateOrder(@PathVariable int id, @Valid @RequestBody OrderDto orderDto) {
         return orderService.updateOrder(id, orderDto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteOrderById(@PathVariable int id) {
+    public ResponseEntity<?> deleteOrderById(@PathVariable int id) {
         return orderService.deleteOrderById(id);
+    }
+
+    @GetMapping("/deleted")
+    public ResponseEntity<List<OrderDto>> getDeletedOrders() {
+        return orderService.getDeletedOrders();
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<?> restoreOrder(@PathVariable int id) {
+        return orderService.restoreOrder(id);
     }
 }

@@ -24,9 +24,16 @@ public class CategoryController {
         return categoryService.getCategories(sortBy, direction);
     }
 
+    // This signature is already correct from our previous refactor
     @PostMapping
-    public ResponseEntity<CategoryDto> addCategory(@Valid @RequestBody CategoryDto categoryDto) {
+    public ResponseEntity<?> addCategory(@Valid @RequestBody CategoryDto categoryDto) {
         return categoryService.addCategory(categoryDto);
+    }
+
+    // This signature is already correct from our previous refactor
+    @PostMapping("/batch")
+    public ResponseEntity<?> addCategoriesBatch(@Valid @RequestBody List<CategoryDto> categoryDtos) {
+        return categoryService.addCategoriesBatch(categoryDtos);
     }
 
     @GetMapping("/{id}")
@@ -35,12 +42,12 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CategoryDto> updateCategory(@PathVariable int id, @Valid @RequestBody CategoryDto categoryDto) {
+    public ResponseEntity<?> updateCategory(@PathVariable int id, @Valid @RequestBody CategoryDto categoryDto) {
         return categoryService.updateCategory(id, categoryDto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCategoryById(@PathVariable int id) {
+    public ResponseEntity<?> deleteCategoryById(@PathVariable int id) {
         return categoryService.deleteCategoryById(id);
     }
 }

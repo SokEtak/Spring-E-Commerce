@@ -26,11 +26,15 @@ public class PaymentController {
     }
 
     @PostMapping
-    public ResponseEntity<PaymentDto> addPayment(@Valid @RequestBody PaymentDto paymentDto) {
-        if (paymentDto.getId() != null) { // Valid comparison for Integer
-            return ResponseEntity.badRequest().body(new PaymentDto("ID should not be provided for new payment"));
-        }
+    public ResponseEntity<?> addPayment(@Valid @RequestBody PaymentDto paymentDto) {
+        // The check for 'id != null' is removed.
+        // @JsonProperty(READ_ONLY) in the DTO prevents 'id' from being deserialized.
         return paymentService.addPayment(paymentDto);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<?> addPaymentsBatch(@Valid @RequestBody List<PaymentDto> paymentDtos) {
+        return paymentService.addPaymentsBatch(paymentDtos);
     }
 
     @GetMapping("/{id}")
@@ -39,12 +43,22 @@ public class PaymentController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PaymentDto> updatePayment(@PathVariable Integer id, @Valid @RequestBody PaymentDto paymentDto) {
+    public ResponseEntity<?> updatePayment(@PathVariable Integer id, @Valid @RequestBody PaymentDto paymentDto) {
         return paymentService.updatePayment(id, paymentDto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletePaymentById(@PathVariable Integer id) {
+    public ResponseEntity<?> deletePaymentById(@PathVariable Integer id) {
         return paymentService.deletePaymentById(id);
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<?> restorePayment(@PathVariable Integer id) {
+        return paymentService.restorePayment(id);
+    }
+
+    @GetMapping("/deleted")
+    public ResponseEntity<List<PaymentDto>> getDeletedPayments() {
+        return paymentService.getDeletedPayments();
     }
 }

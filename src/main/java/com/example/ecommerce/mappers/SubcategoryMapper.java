@@ -11,10 +11,14 @@ public class SubcategoryMapper {
         if (subcategory == null) {
             return null;
         }
+        // Updated to pass category ID instead of name.
+        // We can safely call getCategory().getId() because the
+        // @JoinColumn(nullable = false) in your Subcategory model
+        // guarantees the category will not be null.
         return new SubcategoryDto(
                 subcategory.getId(),
                 subcategory.getName(),
-                subcategory.getCategory() != null ? subcategory.getCategory().getName() : null
+                subcategory.getCategory().getId()
         );
     }
 
@@ -25,7 +29,8 @@ public class SubcategoryMapper {
         Subcategory subcategory = new Subcategory();
         subcategory.setId(subcategoryDto.getId());
         subcategory.setName(subcategoryDto.getName());
-        // Category must be set separately in the service layer due to categoryName
+        // This is still correct: the service is responsible for
+        // finding and setting the Category entity.
         return subcategory;
     }
 }

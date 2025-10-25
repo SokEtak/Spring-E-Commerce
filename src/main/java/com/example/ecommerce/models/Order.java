@@ -4,10 +4,13 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-
+import org.hibernate.annotations.SQLDelete; // Import
+import org.hibernate.annotations.Where; // Import
 
 @Entity
-@Table(name = "orders") // Explicitly set table name to "orders" to make sure it not conflict with order keyword in databse
+@Table(name = "orders")
+@SQLDelete(sql = "UPDATE orders SET is_deleted = true WHERE id = ?") // Intercepts delete
+@Where(clause = "is_deleted = false")
 public class Order {
 
     @Id
@@ -29,6 +32,12 @@ public class Order {
     @DecimalMin("0.0")
     private BigDecimal totalAmount;
 
+    @Column(nullable = false)
+    private boolean isDeleted = false;
+
+    @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    private Payment payment;
+
     public Order() {
     }
 
@@ -40,43 +49,18 @@ public class Order {
         this.totalAmount = totalAmount;
     }
 
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public int getCustomerId() {
-        return customerId;
-    }
-
-    public   void setCustomerId(int customerId) {
-        this.customerId = customerId;
-    }
-
-    public LocalDateTime getOrderDate() {
-        return orderDate;
-    }
-
-    public void setOrderDate(LocalDateTime orderDate) {
-        this.orderDate = orderDate;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public BigDecimal getTotalAmount() {
-        return totalAmount;
-    }
-
-    public void setTotalAmount(BigDecimal totalAmount) {
-        this.totalAmount = totalAmount;
-    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+    public int getCustomerId() { return customerId; }
+    public void setCustomerId(int customerId) { this.customerId = customerId; }
+    public LocalDateTime getOrderDate() { return orderDate; }
+    public void setOrderDate(LocalDateTime orderDate) { this.orderDate = orderDate; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public BigDecimal getTotalAmount() { return totalAmount; }
+    public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
+    public boolean isDeleted() { return isDeleted; }
+    public void setDeleted(boolean deleted) { isDeleted = deleted; }
+    public Payment getPayment() {return payment;}
+    public void setPayment(Payment payment) {this.payment = payment;}
 }

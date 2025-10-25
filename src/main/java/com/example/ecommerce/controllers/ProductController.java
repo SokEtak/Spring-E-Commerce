@@ -26,8 +26,13 @@ public class ProductController {
     }
 
     @PostMapping
-    public ResponseEntity<ProductDto> addProduct(@Valid @RequestBody ProductDto productDto) {
+    public ResponseEntity<?> addProduct(@Valid @RequestBody ProductDto productDto) {
         return productService.addProduct(productDto);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<?> addProductsBatch(@Valid @RequestBody List<ProductDto> productDtos) {
+        return productService.addProductsBatch(productDtos);
     }
 
     @GetMapping("/{id}")
@@ -36,12 +41,22 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProductDto> updateProduct(@PathVariable int id, @Valid @RequestBody ProductDto productDto) {
+    public ResponseEntity<?> updateProduct(@PathVariable int id, @Valid @RequestBody ProductDto productDto) {
         return productService.updateProduct(id, productDto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProductById(@PathVariable int id) {
+    public ResponseEntity<?> deleteProductById(@PathVariable int id) {
         return productService.deleteProductById(id);
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<?> restoreProduct(@PathVariable int id) {
+        return productService.restoreProduct(id);
+    }
+
+    @GetMapping("/deleted")
+    public ResponseEntity<List<ProductDto>> getDeletedProducts() {
+        return productService.getDeletedProducts();
     }
 }

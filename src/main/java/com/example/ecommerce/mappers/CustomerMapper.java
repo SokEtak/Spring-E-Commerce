@@ -11,6 +11,7 @@ public class CustomerMapper {
         if (customer == null) {
             return null;
         }
+        // Updated to call the 7-argument constructor
         return new CustomerDto(
                 customer.getId(),
                 customer.getFirstName(),
@@ -19,6 +20,7 @@ public class CustomerMapper {
                 customer.getTelephone(),
                 customer.getTelegram(),
                 customer.getAddress()
+                // 'customer.isDeleted()' argument removed
         );
     }
 

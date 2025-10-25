@@ -10,9 +10,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class SubcategoryService {
@@ -28,6 +29,7 @@ public class SubcategoryService {
     }
 
     public ResponseEntity<List<SubcategoryDto>> getSubcategories(String sortBy, String direction) {
+        // This sort logic is correct, it sorts by entity properties
         if (!Set.of("id", "name", "category.name").contains(sortBy)) {
             sortBy = "id";
         }
@@ -45,19 +47,19 @@ public class SubcategoryService {
         return ResponseEntity.ok(subcategories);
     }
 
-    public ResponseEntity<SubcategoryDto> addSubcategory(SubcategoryDto subcategoryDto) {
-        // Check if category exists
-        Category category = categoryRepository.findByName(subcategoryDto.getCategoryName())
+    public ResponseEntity<?> addSubcategory(SubcategoryDto subcategoryDto) {
+        Category category = categoryRepository.findById(subcategoryDto.getCategoryId())
                 .orElse(null);
         if (category == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new SubcategoryDto(0, null, "Error: Category not found: " + subcategoryDto.getCategoryName()));
+            // This error must use ID, as we don't have the name
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Error: Category not found with id: " + subcategoryDto.getCategoryId());
         }
 
-        // Check for duplicate subcategory name within the same category
         if (subcategoryRepository.existsByNameAndCategory(subcategoryDto.getName(), category)) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new SubcategoryDto(0, null, "Error: Subcategory name '" + subcategoryDto.getName() + "' already exists for category '" + subcategoryDto.getCategoryName() + "'"));
+            // MODIFIED: Return category name for better UX
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Error: Subcategory name '" + subcategoryDto.getName() + "' already exists for category: '" + category.getName() + "'");
         }
 
         Subcategory subcategory = subcategoryMapper.toEntity(subcategoryDto);
@@ -66,27 +68,97 @@ public class SubcategoryService {
         return ResponseEntity.status(HttpStatus.CREATED).body(subcategoryMapper.toDto(savedSubcategory));
     }
 
+    @Transactional
+    public ResponseEntity<?> addSubcategoriesBatch(List<SubcategoryDto> subcategoryDtos) {
+        List<SubcategoryDto> createdDtos = new ArrayList<>();
+        // MODIFIED: This is now a list of maps to hold the DTO and the reason
+        List<Map<String, Object>> conflictingItems = new ArrayList<>();
+        List<Subcategory> subcategoriesToSave = new ArrayList<>();
+
+        Set<Integer> categoryIds = subcategoryDtos.stream()
+                .map(SubcategoryDto::getCategoryId)
+                .collect(Collectors.toSet());
+        Map<Integer, Category> categoryMap = categoryRepository.findAllById(categoryIds).stream()
+                .collect(Collectors.toMap(Category::getId, category -> category));
+
+        Set<String> processedKeys = new HashSet<>();
+
+        for (SubcategoryDto dto : subcategoryDtos) {
+            Category category = categoryMap.get(dto.getCategoryId());
+            String reason; // To hold the conflict reason
+
+            if (category == null) {
+                // MODIFIED: Add reason to the conflict list
+                reason = "Category not found with id: " + dto.getCategoryId();
+                conflictingItems.add(Map.of("dto", dto, "reason", reason));
+                continue;
+            }
+
+            if (subcategoryRepository.existsByNameAndCategory(dto.getName(), category)) {
+                // MODIFIED: Add name-based reason
+                reason = "Subcategory name '" + dto.getName() + "' already exists for category: '" + category.getName() + "'";
+                conflictingItems.add(Map.of("dto", dto, "reason", reason));
+                continue;
+            }
+
+            String uniqueKey = dto.getName() + ":" + category.getId();
+            if (!processedKeys.add(uniqueKey)) {
+                // MODIFIED: Add name-based reason for batch duplicate
+                reason = "Duplicate entry in batch: '" + dto.getName() + "' for category: '" + category.getName() + "'";
+                conflictingItems.add(Map.of("dto", dto, "reason", reason));
+                continue;
+            }
+
+            Subcategory subcategory = subcategoryMapper.toEntity(dto);
+            subcategory.setCategory(category);
+            subcategoriesToSave.add(subcategory);
+        }
+
+        if (!subcategoriesToSave.isEmpty()) {
+            var savedSubcategories = subcategoryRepository.saveAll(subcategoriesToSave);
+            createdDtos = savedSubcategories.stream()
+                    .map(subcategoryMapper::toDto)
+                    .toList();
+        }
+
+        // MODIFIED: The "conflicted" key now holds the list with reasons
+        Map<String, Object> responseBody = Map.of(
+                "created", createdDtos,
+                "conflicted", conflictingItems
+        );
+
+        if (!createdDtos.isEmpty() && conflictingItems.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.CREATED).body(responseBody);
+        } else if (createdDtos.isEmpty() && !conflictingItems.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(responseBody);
+        } else if (!createdDtos.isEmpty() && !conflictingItems.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(responseBody);
+        } else {
+            return ResponseEntity.ok(responseBody); // Empty request
+        }
+    }
+
     public ResponseEntity<SubcategoryDto> getSubcategory(int id) {
         return subcategoryRepository.findById(id)
                 .map(subcategory -> ResponseEntity.ok(subcategoryMapper.toDto(subcategory)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    public ResponseEntity<SubcategoryDto> updateSubcategory(int id, SubcategoryDto subcategoryDto) {
+    public ResponseEntity<?> updateSubcategory(int id, SubcategoryDto subcategoryDto) {
         return subcategoryRepository.findById(id)
                 .map(existingSubcategory -> {
-                    // Check if category exists
-                    Category category = categoryRepository.findByName(subcategoryDto.getCategoryName())
+                    Category category = categoryRepository.findById(subcategoryDto.getCategoryId())
                             .orElse(null);
                     if (category == null) {
+                        // This error must use ID
                         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                                .body(new SubcategoryDto(0, null, "Error: Category not found: " + subcategoryDto.getCategoryName()));
+                                .body("Error: Category not found with id: " + subcategoryDto.getCategoryId());
                     }
 
-                    // Check for duplicate subcategory name within the same category (excluding current ID)
                     if (subcategoryRepository.existsByNameAndCategoryAndIdNot(subcategoryDto.getName(), category, id)) {
-                        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                                .body(new SubcategoryDto(0, null, "Error: Subcategory name '" + subcategoryDto.getName() + "' already exists for category '" + subcategoryDto.getCategoryName() + "'"));
+                        // MODIFIED: Return category name for better UX
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body("Error: Subcategory name '" + subcategoryDto.getName() + "' already exists for category: '" + category.getName() + "'");
                     }
 
                     Subcategory subcategory = subcategoryMapper.toEntity(subcategoryDto);

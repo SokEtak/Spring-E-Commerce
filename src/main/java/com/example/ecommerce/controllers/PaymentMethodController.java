@@ -26,8 +26,13 @@ public class PaymentMethodController {
     }
 
     @PostMapping
-    public ResponseEntity<PaymentMethodDto> addPaymentMethod(@Valid @RequestBody PaymentMethodDto paymentMethodDto) {
+    public ResponseEntity<?> addPaymentMethod(@Valid @RequestBody PaymentMethodDto paymentMethodDto) {
         return paymentMethodService.addPaymentMethod(paymentMethodDto);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<?> addPaymentMethodsBatch(@Valid @RequestBody List<PaymentMethodDto> paymentMethodDtos) {
+        return paymentMethodService.addPaymentMethodsBatch(paymentMethodDtos);
     }
 
     @GetMapping("/{id}")
@@ -36,13 +41,13 @@ public class PaymentMethodController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PaymentMethodDto> updatePaymentMethod(@PathVariable Integer id,
-                                                                @Valid @RequestBody PaymentMethodDto paymentMethodDto) {
+    public ResponseEntity<?> updatePaymentMethod(@PathVariable Integer id,
+                                                 @Valid @RequestBody PaymentMethodDto paymentMethodDto) {
         return paymentMethodService.updatePaymentMethod(id, paymentMethodDto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletePaymentMethodById(@PathVariable Integer id) {
+    public ResponseEntity<?> deletePaymentMethodById(@PathVariable Integer id) {
         return paymentMethodService.deletePaymentMethodById(id);
     }
 }

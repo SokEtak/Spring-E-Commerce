@@ -26,8 +26,13 @@ public class CustomerController {
     }
 
     @PostMapping
-    public ResponseEntity<CustomerDto> addCustomer(@Valid @RequestBody CustomerDto customerDto) {
+    public ResponseEntity<?> addCustomer(@Valid @RequestBody CustomerDto customerDto) {
         return customerService.addCustomer(customerDto);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<?> addCustomersBatch(@Valid @RequestBody List<CustomerDto> customerDtos) {
+        return customerService.addCustomersBatch(customerDtos);
     }
 
     @GetMapping("/{id}")
@@ -36,12 +41,22 @@ public class CustomerController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CustomerDto> updateCustomer(@PathVariable int id, @Valid @RequestBody CustomerDto customerDto) {
+    public ResponseEntity<?> updateCustomer(@PathVariable int id, @Valid @RequestBody CustomerDto customerDto) {
         return customerService.updateCustomer(id, customerDto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCustomerById(@PathVariable int id) {
+    public ResponseEntity<?> deleteCustomerById(@PathVariable int id) {
         return customerService.deleteCustomerById(id);
+    }
+
+    @GetMapping("/deleted")
+    public ResponseEntity<List<CustomerDto>> getDeletedCustomers() {
+        return customerService.getDeletedCustomers();
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<?> restoreCustomer(@PathVariable int id) {
+        return customerService.restoreCustomer(id);
     }
 }
