@@ -16,7 +16,8 @@ public class OrderMapper {
                 order.getCustomerId(),
                 order.getOrderDate(),
                 order.getStatus(),
-                order.getTotalAmount()
+                order.getTotalAmount(),
+                order.getRemark()
         );
     }
 
@@ -25,11 +26,12 @@ public class OrderMapper {
             return null;
         }
         Order order = new Order();
-        order.setId(orderDto.getId());
+        // ID not set from DTO
         order.setCustomerId(orderDto.getCustomerId());
         order.setOrderDate(orderDto.getOrderDate());
         order.setStatus(orderDto.getStatus());
         order.setTotalAmount(orderDto.getTotalAmount());
+        order.setRemark(orderDto.getRemark()); // Add this
         return order;
     }
 }

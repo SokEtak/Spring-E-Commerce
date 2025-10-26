@@ -11,6 +11,7 @@ public class OrderDto {
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private int id;
+
     @NotNull(message = "customerId must not be null")
     @Min(value = 1, message = "customerId must be a positive integer")
     private Integer customerId;
@@ -27,74 +28,32 @@ public class OrderDto {
     @DecimalMin(value = "0.0", message = "totalAmount must be non-negative")
     private BigDecimal totalAmount;
 
-    private String error;
+    @Size(max = 500, message = "remark must be less than 500 characters") // Optional validation
+    private String remark;
 
     public OrderDto() {
     }
 
-    public OrderDto(int id, Integer customerId, LocalDateTime orderDate, String status, BigDecimal totalAmount) {
+    // Update constructor
+    public OrderDto(int id, Integer customerId, LocalDateTime orderDate, String status, BigDecimal totalAmount, String remark) {
         this.id = id;
         this.customerId = customerId;
         this.orderDate = orderDate;
         this.status = status;
         this.totalAmount = totalAmount;
-        this.error = null;
+        this.remark = remark; // Add this
     }
 
-    public OrderDto(String error) {
-        this.id = 0;
-        this.customerId = null;
-        this.orderDate = null;
-        this.status = null;
-        this.totalAmount = null;
-        this.error = error;
-    }
-
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public Integer getCustomerId() {
-        return customerId;
-    }
-
-    public void setCustomerId(Integer customerId) {
-        this.customerId = customerId;
-    }
-
-    public LocalDateTime getOrderDate() {
-        return orderDate;
-    }
-
-    public void setOrderDate(LocalDateTime orderDate) {
-        this.orderDate = orderDate;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public BigDecimal getTotalAmount() {
-        return totalAmount;
-    }
-
-    public void setTotalAmount(BigDecimal totalAmount) {
-        this.totalAmount = totalAmount;
-    }
-
-    public String getError() {
-        return error;
-    }
-
-    public void setError(String error) {
-        this.error = error;
-    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+    public Integer getCustomerId() { return customerId; }
+    public void setCustomerId(Integer customerId) { this.customerId = customerId; }
+    public LocalDateTime getOrderDate() { return orderDate; }
+    public void setOrderDate(LocalDateTime orderDate) { this.orderDate = orderDate; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public BigDecimal getTotalAmount() { return totalAmount; }
+    public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
+    public String getRemark() { return remark; }
+    public void setRemark(String remark) { this.remark = remark; }
 }

@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.*; // Import Set and Map
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,8 +39,8 @@ public class PaymentService {
     }
 
     public ResponseEntity<List<PaymentDto>> getPayments(String sortBy, String direction) {
-        // ... (unchanged)
-        if (!Set.of("id", "orderId", "paymentMethodId", "amount", "paymentDate", "status").contains(sortBy)) {
+        // Optionally add "remark" to sortable fields
+        if (!Set.of("id", "orderId", "paymentMethodId", "amount", "paymentDate", "status", "remark").contains(sortBy)) {
             sortBy = "id";
         }
         if (!Set.of("asc", "desc").contains(direction.toLowerCase())) {
@@ -55,7 +55,6 @@ public class PaymentService {
         return ResponseEntity.ok(payments);
     }
 
-    // --- MODIFIED: Added duplicate payment check ---
     public ResponseEntity<?> addPayment(PaymentDto paymentDto) {
         Order order = orderRepository.findById(paymentDto.getOrderId())
                 .orElse(null);
@@ -71,14 +70,12 @@ public class PaymentService {
                     .body(Map.of("error", "PaymentMethod ID " + paymentDto.getPaymentMethodId() + " does not exist"));
         }
 
-        // --- ADDED CHECK ---
         if (paymentRepository.existsByOrder_Id(paymentDto.getOrderId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", "A payment already exists for Order ID " + paymentDto.getOrderId()));
         }
-        // --- END CHECK ---
 
-        Payment payment = paymentMapper.toEntity(paymentDto, order, paymentMethod);
+        Payment payment = paymentMapper.toEntity(paymentDto, order, paymentMethod); // Mapper sets remark now
         if (payment.getPaymentDate() == null) {
             payment.setPaymentDate(LocalDateTime.now());
         }
@@ -88,14 +85,12 @@ public class PaymentService {
         return ResponseEntity.status(HttpStatus.CREATED).body(paymentMapper.toDto(savedPayment));
     }
 
-    // --- MODIFIED: Corrected batch logic ---
     @Transactional
     public ResponseEntity<?> addPaymentsBatch(List<PaymentDto> paymentDtos) {
         List<PaymentDto> createdDtos = new ArrayList<>();
         List<Map<String, Object>> conflictingItems = new ArrayList<>();
         List<Payment> paymentsToSave = new ArrayList<>();
 
-        // 1. Find all required parent entities
         Set<Integer> orderIds = paymentDtos.stream().map(PaymentDto::getOrderId).collect(Collectors.toSet());
         Set<Integer> paymentMethodIds = paymentDtos.stream().map(PaymentDto::getPaymentMethodId).collect(Collectors.toSet());
 
@@ -104,15 +99,12 @@ public class PaymentService {
         Map<Integer, PaymentMethod> paymentMethodMap = paymentMethodRepository.findAllById(paymentMethodIds).stream()
                 .collect(Collectors.toMap(PaymentMethod::getId, pm -> pm));
 
-        // 2. Find orders that ALREADY have a payment in the DB
         Set<Integer> ordersWithExistingPayment = paymentRepository.findByOrder_IdIn(orderIds).stream()
                 .map(p -> p.getOrder().getId())
                 .collect(Collectors.toSet());
 
-        // 3. Keep track of orders processed *in this batch*
         Set<Integer> ordersProcessedInBatch = new HashSet<>();
 
-        // 4. Partition DTOs
         for (PaymentDto dto : paymentDtos) {
             Order order = orderMap.get(dto.getOrderId());
             PaymentMethod paymentMethod = paymentMethodMap.get(dto.getPaymentMethodId());
@@ -131,7 +123,7 @@ public class PaymentService {
             if (reason != null) {
                 conflictingItems.add(Map.of("dto", dto, "reason", reason));
             } else {
-                Payment payment = paymentMapper.toEntity(dto, order, paymentMethod);
+                Payment payment = paymentMapper.toEntity(dto, order, paymentMethod); // Mapper sets remark
                 if (payment.getPaymentDate() == null) {
                     payment.setPaymentDate(LocalDateTime.now());
                 }
@@ -139,7 +131,6 @@ public class PaymentService {
             }
         }
 
-        // 5. Save all valid entities
         if (!paymentsToSave.isEmpty()) {
             var savedPayments = paymentRepository.saveAll(paymentsToSave);
             createdDtos = savedPayments.stream()
@@ -147,7 +138,6 @@ public class PaymentService {
                     .toList();
         }
 
-        // 6. Build response (unchanged)
         Map<String, Object> responseBody = Map.of(
                 "created", createdDtos,
                 "conflicted", conflictingItems
@@ -169,7 +159,6 @@ public class PaymentService {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // --- MODIFIED: Added check for duplicate order on update ---
     public ResponseEntity<?> updatePayment(Integer id, PaymentDto paymentDto) {
         return paymentRepository.findById(id)
                 .map(existingPayment -> {
@@ -187,19 +176,23 @@ public class PaymentService {
                                 .body(Map.of("error", "PaymentMethod ID " + paymentDto.getPaymentMethodId() + " does not exist"));
                     }
 
-                    // --- ADDED CHECK ---
-                    // Check if the order ID is being changed, and if that new order ID already has a payment
                     if (existingPayment.getOrder().getId() != paymentDto.getOrderId() &&
                             paymentRepository.existsByOrder_Id(paymentDto.getOrderId())) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(Map.of("error", "A payment already exists for the new Order ID " + paymentDto.getOrderId()));
                     }
-                    // --- END CHECK ---
 
-                    Payment payment = paymentMapper.toEntity(paymentDto, order, paymentMethod);
-                    payment.setId(id);
+                    // --- Update existing entity ---
+                    existingPayment.setOrder(order);
+                    existingPayment.setPaymentMethod(paymentMethod);
+                    existingPayment.setAmount(paymentDto.getAmount());
+                    existingPayment.setPaymentDate(paymentDto.getPaymentDate());
+                    existingPayment.setStatus(paymentDto.getStatus());
+                    existingPayment.setRemark(paymentDto.getRemark()); // Set the remark
+                    // --- End update ---
+
                     logger.debug("Updating Payment entity: id={}", id);
-                    Payment updatedPayment = paymentRepository.save(payment);
+                    Payment updatedPayment = paymentRepository.save(existingPayment);
                     return ResponseEntity.ok(paymentMapper.toDto(updatedPayment));
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -225,10 +218,9 @@ public class PaymentService {
         return paymentRepository.findTrulyById(id)
                 .map(payment -> {
                     if (!payment.isDeleted()) {
-                        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(Map.of("error", "Payment with id " + id + " is not deleted."));
                     }
-
                     payment.setDeleted(false);
                     Payment savedPayment = paymentRepository.save(payment);
                     return ResponseEntity.ok(paymentMapper.toDto(savedPayment));

@@ -4,12 +4,12 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.hibernate.annotations.SQLDelete; // Import
-import org.hibernate.annotations.Where; // Import
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.Where;
 
 @Entity
 @Table(name = "orders")
-@SQLDelete(sql = "UPDATE orders SET is_deleted = true WHERE id = ?") // Intercepts delete
+@SQLDelete(sql = "UPDATE orders SET is_deleted = true WHERE id = ?")
 @Where(clause = "is_deleted = false")
 public class Order {
 
@@ -19,7 +19,7 @@ public class Order {
 
     @NotNull
     @Column(name = "customer_id")
-    private int customerId;
+    private int customerId; // Still not a proper relationship
 
     @NotNull
     private LocalDateTime orderDate;
@@ -32,7 +32,12 @@ public class Order {
     @DecimalMin("0.0")
     private BigDecimal totalAmount;
 
-    @Column(nullable = false)
+    // --- ADD THIS ---
+    @Column(length = 500) // Optional: Set a max length for the remark
+    private String remark;
+    // --- END ---
+
+    @Column(nullable = false, columnDefinition = "boolean default false") // Added default for existing rows
     private boolean isDeleted = false;
 
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
@@ -41,12 +46,14 @@ public class Order {
     public Order() {
     }
 
-    public Order(int id, int customerId, LocalDateTime orderDate, String status, BigDecimal totalAmount) {
+    // Update constructor if needed, or rely on setters
+    public Order(int id, int customerId, LocalDateTime orderDate, String status, BigDecimal totalAmount, String remark) {
         this.id = id;
         this.customerId = customerId;
         this.orderDate = orderDate;
         this.status = status;
         this.totalAmount = totalAmount;
+        this.remark = remark; // Add this
     }
 
     public int getId() { return id; }
@@ -61,6 +68,8 @@ public class Order {
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
     public boolean isDeleted() { return isDeleted; }
     public void setDeleted(boolean deleted) { isDeleted = deleted; }
-    public Payment getPayment() {return payment;}
-    public void setPayment(Payment payment) {this.payment = payment;}
+    public Payment getPayment() { return payment; }
+    public void setPayment(Payment payment) { this.payment = payment; }
+    public String getRemark() { return remark; }
+    public void setRemark(String remark) { this.remark = remark; }
 }

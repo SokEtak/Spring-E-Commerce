@@ -4,13 +4,13 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.hibernate.annotations.SQLDelete; // Import
-import org.hibernate.annotations.Where; // Import
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.Where;
 
 @Entity
 @Table(name = "payment")
-@SQLDelete(sql = "UPDATE payment SET is_deleted = true WHERE id = ?") // Intercepts delete
-@Where(clause = "is_deleted = false") // Filters all finds
+@SQLDelete(sql = "UPDATE payment SET is_deleted = true WHERE id = ?")
+@Where(clause = "is_deleted = false")
 public class Payment {
 
     @Id
@@ -19,11 +19,11 @@ public class Payment {
 
     @NotNull(message = "order must not be null")
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id", referencedColumnName = "id", nullable = false)
+    @JoinColumn(name = "order_id", referencedColumnName = "id", nullable = false, unique = true) // Ensure unique = true is here
     private Order order;
 
     @NotNull(message = "paymentMethod must not be null")
-    @ManyToOne(fetch = FetchType.LAZY) // Use LAZY
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "payment_method_id", referencedColumnName = "id", nullable = false)
     private PaymentMethod paymentMethod;
 
@@ -39,20 +39,25 @@ public class Payment {
     @Pattern(regexp = "^(PENDING|COMPLETED|FAILED)$", message = "status must be one of: PENDING, COMPLETED, FAILED")
     private String status;
 
+    @Column(length = 500)
+    private String remark;
+
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean isDeleted = false;
 
     public Payment() {
     }
 
+    // Update constructor to include remark
     public Payment(Integer id, Order order, PaymentMethod paymentMethod, BigDecimal amount,
-                   LocalDateTime paymentDate, String status) {
+                   LocalDateTime paymentDate, String status, String remark) { // Add remark
         this.id = id;
         this.order = order;
         this.paymentMethod = paymentMethod;
         this.amount = amount;
         this.paymentDate = paymentDate;
         this.status = status;
+        this.remark = remark; // Add this
     }
 
     public Integer getId() { return id; }
@@ -69,4 +74,6 @@ public class Payment {
     public void setStatus(String status) { this.status = status; }
     public boolean isDeleted() { return isDeleted; }
     public void setDeleted(boolean deleted) { isDeleted = deleted; }
+    public String getRemark() { return remark; }
+    public void setRemark(String remark) { this.remark = remark; }
 }

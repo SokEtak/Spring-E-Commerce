@@ -19,7 +19,8 @@ public class PaymentMapper {
                 payment.getPaymentMethod() != null ? payment.getPaymentMethod().getId() : null,
                 payment.getAmount(),
                 payment.getPaymentDate(),
-                payment.getStatus()
+                payment.getStatus(),
+                payment.getRemark()
         );
     }
 
@@ -33,6 +34,7 @@ public class PaymentMapper {
         payment.setAmount(paymentDto.getAmount());
         payment.setPaymentDate(paymentDto.getPaymentDate());
         payment.setStatus(paymentDto.getStatus());
+        payment.setRemark(paymentDto.getRemark());
         return payment;
     }
 }

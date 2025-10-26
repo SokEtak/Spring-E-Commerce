@@ -32,18 +32,22 @@ public class PaymentDto {
     @Pattern(regexp = "^(PENDING|COMPLETED|FAILED)$", message = "status must be one of: PENDING, COMPLETED, FAILED")
     private String status;
 
+    @Size(max = 500, message = "remark must be less than 500 characters") // Optional validation
+    private String remark;
 
     public PaymentDto() {
     }
 
+    // Update constructor
     public PaymentDto(Integer id, Integer orderId, Integer paymentMethodId, BigDecimal amount,
-                      LocalDateTime paymentDate, String status) {
+                      LocalDateTime paymentDate, String status, String remark) { // Add remark
         this.id = id;
         this.orderId = orderId;
         this.paymentMethodId = paymentMethodId;
         this.amount = amount;
         this.paymentDate = paymentDate;
         this.status = status;
+        this.remark = remark; // Add this
     }
 
     public Integer getId() { return id; }
@@ -58,4 +62,6 @@ public class PaymentDto {
     public void setPaymentDate(LocalDateTime paymentDate) { this.paymentDate = paymentDate; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getRemark() { return remark; }
+    public void setRemark(String remark) { this.remark = remark; }
 }
